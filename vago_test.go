@@ -1,6 +1,7 @@
 package vago
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -112,6 +113,15 @@ func TestStats(t *testing.T) {
 	if len(items) == 0 {
 		t.Fatal("Expected map with elements")
 	}
+	for name, counter := range items {
+		if counter.SDesc == "" {
+			t.Errorf("%s: expected non-empty SDesc", name)
+		}
+		if counter.LDesc == "" {
+			t.Errorf("%s: expected non-empty LDesc", name)
+		}
+		break
+	}
 }
 
 func TestStatFail(t *testing.T) {
@@ -133,7 +143,22 @@ func TestStatOK(t *testing.T) {
 		t.Fatal("Expected nil")
 	}
 	defer v.Close()
-	if _, ok := v.Stat("MAIN.uptime"); !ok {
-		t.Fatal("Expected some value")
+	stats := v.Stats()
+	fmt.Printf("Stats: %v\n", stats)
+	counter, ok := stats["MAIN.uptime"]
+	if !ok {
+		t.Fatal("Expected MAIN.uptime")
+	}
+	if counter.SDesc == "" {
+		t.Error("Expected non-empty SDesc")
+	}
+	if counter.LDesc == "" {
+		t.Error("Expected non-empty LDesc")
+	}
+	if counter.Semantics != SemanticsCounter {
+		t.Errorf("Expected SemanticsCounter, got %v", counter.Semantics)
+	}
+	if counter.Flags != FlagsDuration {
+		t.Errorf("Expected FlagsDuration, got %v", counter.Flags)
 	}
 }
